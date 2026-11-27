@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -12 145 210" fill="none" width="145" height="210"><title>Gnani mascot, talking</title><style>
+  .gnani-ripple { animation: gnani-ripple 1.4s ease-in-out infinite; }
+  .gnani-ripple-outer { animation-delay: .35s; }
+  .gnani-bar { transform-box: fill-box; transform-origin: center; animation: gnani-bar .7s ease-in-out infinite alternate; }
+  .gnani-bar-center { animation-delay: -.4s; }
+  .gnani-bar-left { animation-delay: -.2s; }
+  .gnani-spark { transform-box: fill-box; transform-origin: center; animation: gnani-spark 1.6s ease-in-out infinite alternate; }
+  .gnani-flame { transform-box: fill-box; transform-origin: center bottom; animation: gnani-flame .9s ease-in-out infinite alternate; }
+  .gnani-zzz { animation: gnani-zzz 2s ease-in-out infinite; }
+  @keyframes gnani-ripple { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+  @keyframes gnani-bar { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  @keyframes gnani-spark { from { transform: scale(.9); } to { transform: scale(1); } }
+  @keyframes gnani-flame { from { transform: rotate(-3deg) scale(.92); } to { transform: rotate(3deg) scale(1.08); } }
+  @keyframes gnani-zzz { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-3px); } 75% { transform: translateY(3px); } }
+  .gnani-is-paused :is(.gnani-ripple, .gnani-bar, .gnani-spark, .gnani-flame, .gnani-zzz) { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) {
+    .gnani-ripple, .gnani-bar, .gnani-spark, .gnani-flame, .gnani-zzz { animation: none; }
+  }
+</style><g data-part="head"><circle data-part="circle" cx="81" cy="88.5" r="31.5" stroke="#151515" stroke-width="11"></circle><g data-part="face"><g><circle cx="70" cy="83" r="4.7" fill="#151515"></circle><circle cx="92" cy="83" r="4.7" fill="#151515"></circle><ellipse cx="81" cy="97" rx="5.2" ry="6.5" fill="#151515"></ellipse></g></g><g data-part="expression"><g fill="#151515"><rect class="gnani-bar gnani-bar-left" x="65" y="25" width="7" height="18" rx="3.5"></rect><rect class="gnani-bar gnani-bar-center" x="76.5" y="18" width="7" height="32" rx="3.5"></rect><rect class="gnani-bar" x="88" y="25" width="7" height="18" rx="3.5"></rect></g></g></g><path data-part="hook" d="M 60 139 H 108 A 19.5 19.5 0 0 1 108 178 H 37" stroke="#151515" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>

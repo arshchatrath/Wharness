@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evon Studio rangoli print</title>
+  <style>
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: #f5f2e9; }
+    canvas { display: block; max-width: 100vw; height: auto !important; }
+  </style>
+</head>
+<body>
+  <script type="module">
+    import p5 from 'p5';
+    import * as brush from 'p5.brush';
+
+    const size = 640;
+    const center = size / 2;
+    const divisions = 16;
+    const step = (2 * Math.PI) / divisions;
+    const terracotta = '#a24d30';
+    const saffron = '#ba7545';
+    const olive = '#777b55';
+    const point = (radius, angle) => [center + radius * Math.cos(angle), center + radius * Math.sin(angle)];
+
+    function curve(angle, path, tension = 0.7) {
+      brush.spline(path.map(([radius, offset]) => point(radius, angle + offset)), tension);
+    }
+
+    function petal(angle, start, shoulder, tip, spread) {
+      curve(angle, [[start, 0], [shoulder, -spread], [tip, 0], [shoulder, spread], [start, 0]]);
+    }
+
+    new p5(p => {
+      brush.instance(p);
+      p.setup = () => {
+        p.pixelDensity(1);
+        const print = p.createCanvas(size, size, p.WEBGL);
+        p.noLoop();
+        p.clear();
+        p.randomSeed(2741);
+        p.noiseSeed(2741);
+
+        brush.load();
+        brush.noField();
+        brush.noFill();
+        brush.noHatch();
+        p.translate(-center, -center);
+
+        // Repeat a carved block around a common center, leaving each layer of ink visible.
+        brush.set('pen', terracotta, 1.5);
+        for (let i = 0; i < divisions; i++) petal(i * step, 64, 155, 238, 0.196);
+        for (const radius of [24, 58, 246, 251]) brush.circle(center, center, radius);
+
+        for (let i = 0; i < divisions; i++) {
+          const angle = i * step;
+          const offset = angle + step / 2;
+          brush.set('pen', saffron, 1.05);
+          petal(angle, 105, 173, 216, 0.091);
+          curve(angle, [[132, 0], [164, -0.016], [196, 0]]);
+          brush.set('cpencil', olive, 1.6);
+          petal(offset, 31, 46, 64, 0.12);
+          petal(offset, 166, 207, 237, 0.081);
+          brush.set('pen', terracotta, 1.05);
+          curve(angle, [[258, 0], [271, -0.03], [287, 0], [271, 0.03], [258, 0]], 0.1);
+          const [x, y] = point(270, offset);
+          brush.circle(x, y, i % 2 ? 3.5 : 5.3);
+        }
+
+        brush.set('pen', olive, 1.25);
+        for (let i = 0; i < 8; i++) petal(i * step * 2, 4, 13, 22, 0.28);
+        print.elt.setAttribute('aria-label', 'An ink rosette inspired by rangoli and Indian block printing');
+        print.elt.setAttribute('role', 'img');
+        print.elt.dataset.printReady = 'true';
+      };
+    });
+  </script>
+</body>
+</html>
