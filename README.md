@@ -2,25 +2,24 @@
 
 ## TL;DR
 
-W-harness is the local AI harness behind Evon Studio. Use Gnani’s Evon v3.5 or another model in the browser with saved chats, PDF and Word attachments, reusable skills, MCP tools, voice controls on supported providers, and approval-based coding. Clone the repo, add your key to `.env`, and start the server from your terminal. [Run locally](#run-locally)
+W-harness runs **Evon Studio**, a local browser workspace for Gnani’s Evon v3.5 and other models. Chat with files and skills, resume saved conversations, and approve repository changes, commands, and MCP calls before they run.
 
-## What the harness adds to Evon v3.5
+[Run locally](#run-locally) · [How a turn works](#how-a-turn-works) · [Connect MCP tools](#connect-mcp-tools) · [Contribute](#contribute-on-github)
 
-Evon Studio uses the same `evon-v3.5` model through Gnani’s Vachana chat API. Gnani’s API streams responses, can request tool calls, and expects the caller to supply conversation messages on each request. The harness turns those capabilities into workflows you can use from the browser. [Gnani Vachana documentation](https://pypi.org/project/gnani-vachana/#llm-chat-completions)
+[![Verify checks on Windows and Ubuntu](https://github.com/arshchatrath/Wharness/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/arshchatrath/Wharness/actions/workflows/verify.yml)
 
-| Workflow | Direct Evon API | Evon Studio |
-| --- | --- | --- |
-| Continue a conversation | Your client stores messages and supplies them on each request. | Find and reopen chats after restarting. Studio summarizes earlier turns as the context grows and keeps the full transcript available. |
-| Ask about a document | Your client extracts the document text and adds it to the request. | Attach a PDF or Word document from **Files**. Studio extracts the text locally and adds it to the prompt. |
-| Apply a named workflow | Your client sends the instructions it wants the model to follow. | Search a categorized skill library and pick instructions for one prompt or the whole chat. |
-| Work on a code repository | Your client implements and executes the tools the model can ask for. | Select a folder, inspect files and Git changes, and review proposed edits or commands before approving them. |
-| Connect external tools | Your client connects to each service and handles the model’s requests. | Add Model Context Protocol (MCP) servers in the browser, inspect their tools, and approve calls individually. |
-| Dictate or listen | Your client integrates separate speech APIs and manages recording and playback. | Studio detects supported speech features and shows microphone and read-aloud controls when available. |
-| Switch models | Your client configures the endpoints, credentials, and retry behavior. | Choose a provider by session and opt into an ordered fallback list for outages. Replies identify the model that answered. |
+![Evon Studio home with chat history, starter prompts, document and skill controls, and the pixel mascot above the composer](docs/images/evon-studio.webp)
 
 ## Run locally
 
-Use Node.js 22.13 or newer. Clone the repository from GitHub and open the cloned folder in your terminal. Install the locked dependencies and create a local `.env`.
+Use Node.js 22.13 or newer. Clone Wharness and open it in your terminal.
+
+```bash
+git clone https://github.com/arshchatrath/Wharness.git
+cd Wharness
+```
+
+Install the locked dependencies and create a local `.env` using the commands for your shell.
 
 **Windows PowerShell**
 
@@ -43,6 +42,29 @@ Set `GNANI_API_KEY` in `.env` to a key with access to Gnani’s large language m
 Start the development server with `npm run dev`, or `npm.cmd run dev` in Windows PowerShell. Keep that terminal open and open [Evon Studio](http://127.0.0.1:4173/) in your browser. Use `Ctrl+C` to stop the server. Restart it after changing `.env`.
 
 To serve a production build locally, run `npm run build` followed by `npm start`. For PDF and DOCX support, complete [document setup](#read-pdfs-and-word-documents).
+
+## How a turn works
+
+![Isometric Wharness workstation with a prompt terminal, local history drawers, a context tray, an approval switch, and tool ports](docs/images/wharness-anatomy.svg)
+
+1. **Terminal and tray.** Write a prompt and select files or skills. Studio prepares that context locally, along with the relevant chat history.
+2. **Provider.** Studio sends the prepared request to the model you selected in **Session**. The reply streams into the chat.
+3. **Approval switch and ports.** When the model requests a file write, shell command, or MCP call, Studio shows what it wants to do. The approved tool’s result goes back to the model.
+4. **History drawers.** Studio saves conversations and tool activity in local SQLite so you can reopen the chat after a restart.
+
+## What the harness adds to Evon v3.5
+
+Evon Studio uses Gnani’s `evon-v3.5` model through the Vachana chat API. The API streams responses and can request tool calls. Studio adds the workflows below around that model. [Gnani Vachana documentation](https://pypi.org/project/gnani-vachana/#llm-chat-completions)
+
+| Workflow | Direct Evon API | Evon Studio |
+| --- | --- | --- |
+| Continue a conversation | Your client stores and supplies conversation messages. | Reopen saved chats after restarting. Studio summarizes older context and keeps the full transcript. |
+| Ask about a document | Your client extracts document text and adds it to the request. | Attach a PDF or Word file. Studio extracts the text locally and includes it in the prompt. |
+| Reuse instructions | Your client supplies the instructions for each request. | Search the skill library and select instructions for one prompt or the whole chat. |
+| Work on a repository | Your client implements and executes the tools the model can ask for. | Pick a folder, inspect Git changes, and review proposed edits or commands. |
+| Connect external tools | Your client connects to each service and handles tool requests. | Connect Model Context Protocol (MCP) servers, discover their tools, and approve individual calls. |
+| Dictate or listen | Your client integrates speech APIs and manages audio. | Use the mic and read-aloud controls when the provider supports them. |
+| Switch models | Your client configures endpoints, credentials, and retries. | Set the model per chat, opt into ordered fallbacks, and see which model answered. |
 
 ## Chat and resume your work
 
@@ -143,6 +165,10 @@ Open **Harness → MCP servers** to add a server. MCP lets a compatible service 
 For a local JavaScript MCP server, enter `node` as the executable and its absolute `.mjs` path as the first argument. Adding or testing a local server launches its configured command.
 
 Use **Test**, **Enable**, **Disable**, and **Remove** to manage connections. Open **Discovered tools** to inspect the tool list. In **Chat** or **Coding**, select the server for the current chat and use the approval card to accept or deny calls. When a connector is unavailable, the chat can continue with its other tools.
+
+![An MCP approval card shows the echo tool’s text argument, with Deny and Run tool buttons](docs/images/mcp-approval.webp)
+
+*The local echo example shows the exact argument Studio will send if you approve the call.*
 
 ### Test MCP locally
 
