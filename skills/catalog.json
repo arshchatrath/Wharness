@@ -1,0 +1,245 @@
+[
+  {
+    "folder": "anatomy",
+    "label": "Isometric illustration",
+    "source": "https://github.com/wheresryan22/anatomy",
+    "commit": "1482e8469b0a9e0d8cc18ea2740a01423d29ae80",
+    "license": "MIT",
+    "skills": [
+      {
+        "name": "anatomy",
+        "upstreamPath": "SKILL.md"
+      }
+    ]
+  },
+  {
+    "folder": "blender",
+    "label": "Blender workflows",
+    "source": "https://github.com/EL4CTEO/blender-skills",
+    "commit": "ab601e27a247c18773924188eb580f81c561b249",
+    "license": "MIT",
+    "skills": [
+      {
+        "name": "blender-addon-development",
+        "upstreamPath": "skills/blender-addon-development/SKILL.md"
+      },
+      {
+        "name": "blender-animation",
+        "upstreamPath": "skills/blender-animation/SKILL.md"
+      },
+      {
+        "name": "blender-asset-qa",
+        "upstreamPath": "skills/blender-asset-qa/SKILL.md"
+      },
+      {
+        "name": "blender-character-rigging",
+        "upstreamPath": "skills/blender-character-rigging/SKILL.md"
+      },
+      {
+        "name": "blender-clothing",
+        "upstreamPath": "skills/blender-clothing/SKILL.md"
+      },
+      {
+        "name": "blender-core",
+        "upstreamPath": "skills/blender-core/SKILL.md"
+      },
+      {
+        "name": "blender-environment-kits",
+        "upstreamPath": "skills/blender-environment-kits/SKILL.md"
+      },
+      {
+        "name": "blender-export-pipelines",
+        "upstreamPath": "skills/blender-export-pipelines/SKILL.md"
+      },
+      {
+        "name": "blender-facial-shapekeys",
+        "upstreamPath": "skills/blender-facial-shapekeys/SKILL.md"
+      },
+      {
+        "name": "blender-game-optimization",
+        "upstreamPath": "skills/blender-game-optimization/SKILL.md"
+      },
+      {
+        "name": "blender-geometry-nodes",
+        "upstreamPath": "skills/blender-geometry-nodes/SKILL.md"
+      },
+      {
+        "name": "blender-hair-grooming",
+        "upstreamPath": "skills/blender-hair-grooming/SKILL.md"
+      },
+      {
+        "name": "blender-hardsurface-modeling",
+        "upstreamPath": "skills/blender-hardsurface-modeling/SKILL.md"
+      },
+      {
+        "name": "blender-lighting-lookdev",
+        "upstreamPath": "skills/blender-lighting-lookdev/SKILL.md"
+      },
+      {
+        "name": "blender-pbr-materials",
+        "upstreamPath": "skills/blender-pbr-materials/SKILL.md"
+      },
+      {
+        "name": "blender-pipeline-automation",
+        "upstreamPath": "skills/blender-pipeline-automation/SKILL.md"
+      },
+      {
+        "name": "blender-rendering",
+        "upstreamPath": "skills/blender-rendering/SKILL.md"
+      },
+      {
+        "name": "blender-retopology-uv",
+        "upstreamPath": "skills/blender-retopology-uv/SKILL.md"
+      },
+      {
+        "name": "blender-scene-setup",
+        "upstreamPath": "skills/blender-scene-setup/SKILL.md"
+      },
+      {
+        "name": "blender-sculpting",
+        "upstreamPath": "skills/blender-sculpting/SKILL.md"
+      },
+      {
+        "name": "blender-simulation",
+        "upstreamPath": "skills/blender-simulation/SKILL.md"
+      },
+      {
+        "name": "blender-stylized-npr",
+        "upstreamPath": "skills/blender-stylized-npr/SKILL.md"
+      },
+      {
+        "name": "blender-texture-baking",
+        "upstreamPath": "skills/blender-texture-baking/SKILL.md"
+      },
+      {
+        "name": "blender-texturing",
+        "upstreamPath": "skills/blender-texturing/SKILL.md"
+      },
+      {
+        "name": "blender-time-of-day",
+        "upstreamPath": "skills/blender-time-of-day/SKILL.md"
+      },
+      {
+        "name": "blender-video-editing",
+        "upstreamPath": "skills/blender-video-editing/SKILL.md"
+      },
+      {
+        "name": "blender-weather-fx",
+        "upstreamPath": "skills/blender-weather-fx/SKILL.md"
+      },
+      {
+        "name": "blender-workflow-recipes",
+        "upstreamPath": "skills/blender-workflow-recipes/SKILL.md"
+      }
+    ]
+  },
+  {
+    "folder": "caveman",
+    "label": "Concise writing",
+    "source": "https://github.com/JuliusBrussee/caveman",
+    "commit": "e74a11ccdb38b98d15c9f9545787c907dd15f0ab",
+    "license": "Apache-2.0",
+    "skills": [
+      {
+        "name": "caveman",
+        "upstreamPath": "skills/caveman/SKILL.md"
+      }
+    ]
+  },
+  {
+    "folder": "cook",
+    "label": "Visual build review",
+    "source": "https://github.com/Leonxlnx/cook",
+    "commit": "b23cac6fd9439dfddcab61b14808e7bf72549b46",
+    "license": "MIT",
+    "skills": [
+      {
+        "name": "cook",
+        "upstreamPath": "SKILL.md"
+      }
+    ]
+  },
+  {
+    "folder": "development",
+    "label": "Development & research",
+    "source": "https://github.com/affaan-m/ECC",
+    "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+    "license": "MIT",
+    "skills": [
+      {
+        "name": "article-writing",
+        "upstreamPath": "skills/article-writing/SKILL.md"
+      },
+      {
+        "name": "e2e-testing",
+        "upstreamPath": "skills/e2e-testing/SKILL.md"
+      },
+      {
+        "name": "fastapi-patterns",
+        "upstreamPath": "skills/fastapi-patterns/SKILL.md"
+      },
+      {
+        "name": "frontend-slides",
+        "upstreamPath": "skills/frontend-slides/SKILL.md"
+      },
+      {
+        "name": "market-research",
+        "upstreamPath": "skills/market-research/SKILL.md"
+      },
+      {
+        "name": "mcp-server-patterns",
+        "upstreamPath": "skills/mcp-server-patterns/SKILL.md"
+      },
+      {
+        "name": "python-patterns",
+        "upstreamPath": "skills/python-patterns/SKILL.md"
+      },
+      {
+        "name": "python-testing",
+        "upstreamPath": "skills/python-testing/SKILL.md"
+      },
+      {
+        "name": "react-testing",
+        "upstreamPath": "skills/react-testing/SKILL.md"
+      },
+      {
+        "name": "seo",
+        "upstreamPath": "skills/seo/SKILL.md"
+      },
+      {
+        "name": "orch-fix-defect",
+        "upstreamPath": "skills/orch-fix-defect/SKILL.md"
+      },
+      {
+        "name": "orch-pipeline",
+        "upstreamPath": "skills/orch-pipeline/SKILL.md"
+      }
+    ]
+  },
+  {
+    "folder": "manim",
+    "label": "Math animation",
+    "source": "https://github.com/academa-labs/manimgx",
+    "commit": "1fb4dd7327bf5ed7d0c40d022c05cb816455ae1d",
+    "license": "MIT",
+    "skills": [
+      {
+        "name": "manimgx",
+        "upstreamPath": "skills/manimgx/SKILL.md"
+      }
+    ]
+  },
+  {
+    "folder": "p5",
+    "label": "Creative coding",
+    "source": "https://github.com/Lord1Egypt/awesome-skill-forge",
+    "commit": "4aa004da461d820f4ea5499e58eb8d196cf99016",
+    "license": "MIT",
+    "skills": [
+      {
+        "name": "p5js",
+        "upstreamPath": "skills/p5js/SKILL.md"
+      }
+    ]
+  }
+]

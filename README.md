@@ -2,9 +2,9 @@
 
 ## TL;DR
 
-W-harness runs **Evon Studio**, a local browser workspace for Gnani’s Evon v3.5 and other models. Chat with files and skills, resume saved conversations, and approve repository changes, commands, and MCP calls before they run.
+W-harness runs **Evon Studio**, a local browser workspace for Gnani’s Evon v3.5 and other models. Chat with files and 45 bundled skills, resume saved conversations, and approve repository changes, commands, and MCP calls before they run.
 
-[Run locally](#run-locally) · [How a turn works](#how-a-turn-works) · [Connect MCP tools](#connect-mcp-tools) · [Contribute](#contribute-on-github)
+[Run locally](#run-locally) · [How a turn works](#how-a-turn-works) · [Skills](#use-skills) · [Connect MCP tools](#connect-mcp-tools) · [Repository map](#repository-map) · [Contribute](#contribute-on-github)
 
 [![Verify checks on Windows and Ubuntu](https://github.com/arshchatrath/Wharness/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/arshchatrath/Wharness/actions/workflows/verify.yml)
 
@@ -120,7 +120,11 @@ In **Coding**, review the proposed patch before applying it. For a command, the 
 
 ## Use skills
 
-Skills are folders with a `SKILL.md` file and optional references. Open **Skills** beside the composer to search, filter by category, or expand descriptions with **Read more**. **Suggested for prompt** ranks skills locally using their names, descriptions, and categories. Check the skills whose instructions you want the model to receive.
+Fresh clones include 45 bundled skills drawn from the author’s skill collection. Open **Skills** beside the composer and look for **Bundled** in the source column. Each skill is a folder with `SKILL.md` instructions and any relevant supporting files. [Bundled catalog and licenses](skills/README.md)
+
+![Bar chart of the bundled skills, grouped by collection](docs/images/skill-collections.svg)
+
+Search by name, filter by category, or expand a description with **Read more**. **Suggested for prompt** ranks skills locally using their names, descriptions, and categories. Check the skills whose instructions you want the model to receive.
 
 - **Next prompt** applies your selection when you send and then clears it. The sent prompt shows the attached skills.
 - **This chat** keeps your selection enabled for later messages in the chat.
@@ -128,7 +132,7 @@ Skills are folders with a `SKILL.md` file and optional references. Open **Skills
 - **Import or link skills** lets you drop a `SKILL.md` or folder into Studio, or link an absolute folder path to load skills in place.
 - Run `npm run skills:copy` to copy installed Agent, Claude, and Codex skills into the local skill library. Identical copies share an entry. Distinct versions remain selectable.
 
-You can type `/skill-name` at the start of a prompt. Slash commands check the workspace’s `.agents/skills` first, followed by its `skills` folder, imports, linked folders, copied skills, and the user’s `~/.agents/skills`. Use `EVON_USER_SKILLS_DIR` to point Studio at another user library. Studio loads instructions for selected skills and reads supporting text files on demand. Connect any external tools a skill depends on.
+You can type `/skill-name` at the start of a prompt. Slash commands check the workspace’s `.agents/skills` first, followed by its `skills` folder, imports, linked folders, copied skills, the user’s `~/.agents/skills`, and the bundled library. Use the source column to pick a specific version. Set `EVON_USER_SKILLS_DIR` to use another user library. Connect any MCP servers or install any apps a skill depends on.
 
 ## Read PDFs and Word documents
 
@@ -239,17 +243,24 @@ From a fresh clone, run `npm ci`, `npm run check`, and `npm test` before opening
 
 `npm run check` checks JavaScript syntax and builds the app. `npm test` covers MCP discovery, approval and denial, HTTP session cleanup, provider rate limits, chat streaming, and reopening saved SQLite history. The tests use local fixtures and require no API keys. Use [the Awwwards smoke test](#test-with-awwwards) when you want to check the live integration.
 
-| Code | Responsibility |
+## Repository map
+
+![Wharness repository map connecting the browser app, local runtime, bundled skills, and automated tests](docs/images/repository-map.svg)
+
+| Folder | What it contains |
 | --- | --- |
-| `src/main.jsx`, `src/dialogs.jsx`, `src/composer-attachments.jsx` | Browser chat, settings and search dialogs, and composer attachments |
-| `src/session.jsx`, `src/harness.jsx`, `src/skills.jsx` | Session, provider, skill, and MCP settings |
-| `server/index.js`, `server/chat.js` | Server startup, chat routes, and streaming reply lifecycle |
-| `server/providers.js` | Provider credentials, model discovery, and fallback error classification |
-| `server/session.js`, `server/history.js` | Session settings, context checkpoints, credential filtering, and SQLite storage |
-| `server/workspace.js`, `server/mcp.js` | Workspace tools, MCP connections, and approvals |
-| `server/voice.js`, `src/useVoice.js` | Voice detection, transcription, and playback |
-| `server/harness.js`, `server/documents.js`, `scripts/read-document.py` | Skill discovery, file imports, and local document extraction |
-| `shared/harness-policy.js`, `shared/document-formats.js` | Attachment limits, formats, and private-file rules used by browser and server |
-| `src/mascot-core.js`, `src/mascot-art.js`, `src/GnaniMascot.jsx` | Shared mascot animation, geometry, and rendering |
+| `src/` | React chat interface, composer, settings, skills table, voice controls, and mascot rendering. |
+| `server/` | Express routes, chat streaming, SQLite history, model providers, document handling, workspace tools, and MCP approvals. |
+| `shared/` | File formats, attachment limits, and private-file rules used by the browser and server. |
+| [`skills/`](skills/README.md) | Bundled Agent Skills grouped by upstream project, with supporting files, licenses, and pinned source revisions. |
+| `scripts/` | Source checks, document setup and extraction, skill copying, and mascot asset generation. |
+| `test/` | Regression tests and local provider and MCP fixtures. |
+| `.github/workflows/` | GitHub Actions checks for pushes and pull requests. |
+| `public/` | Browser assets, including fonts, mascot SVGs, the welcome image, and motion scripts. |
+| `mascot/` | Standalone mascot preview entry point. |
+| `art/` | Source sketch for the rangoli artwork. |
+| `docs/images/` | README screenshots, Anatomy illustration, and charts. |
+
+Local setup can create `.evon-harness/` for imports and settings, `.venv/` for document tools, `node_modules/` for dependencies, and `dist/` for the built app. Git ignores these folders.
 
 Evon Studio uses React, Vite, Express, SQLite, and the AI SDK. The workspace and tool approval design drew on DeepSeek Harness. Samarkan’s original distribution includes Titivillus Foundry’s terms in `public/fonts/samarkan/`. The official logo assets in the mascot library are credited to Gnani. [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [Gnani AI](https://www.gnani.ai/)

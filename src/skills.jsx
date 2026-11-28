@@ -88,7 +88,8 @@ export function SkillTable({ items, prompt, promptSkills, chatSkills, onPromptTo
           {results.map(skill => {
             const checked = selected.includes(skill.id);
             const label = skill.variant ? `${skill.name} · ${skill.variant}` : skill.name;
-            const source = skill.origin || (skill.source.includes(' · ') ? skill.source : skill.source === 'Imported' || skill.source === 'Copied' ? skill.source : 'Linked folder');
+            const namedSource = ['Imported', 'Copied', 'Bundled'].includes(skill.source) || skill.source.includes(' · ');
+            const source = skill.origin || (namedSource ? skill.source : 'Linked folder');
             return <tr key={skill.id} data-selected={checked || undefined}>
               <td><input aria-label={`Use ${label}`} type="checkbox" checked={checked}
                 disabled={busy || (!checked && !allSelected.has(skill.id) && allSelected.size >= limit)}

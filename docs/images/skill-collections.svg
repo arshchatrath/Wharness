@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="352" viewBox="0 0 880 352" role="img" aria-labelledby="title desc">
+<title id="title">Bundled skill collections</title>
+<desc id="desc">45 bundled skills. Blender workflows: 28. Development &amp; research: 12. Design &amp; animation: 4. Writing: 1.</desc>
+<style>.head{font:600 29px Georgia,serif;fill:#30261e}.copy{font:500 15px system-ui,sans-serif;fill:#5a483a}.label{font:620 17px system-ui,sans-serif;fill:#44352b}.num{font:650 17px ui-monospace,Consolas,monospace;fill:#503e31}.tick{font:500 12px ui-monospace,Consolas,monospace;fill:#725e4a}</style>
+<rect x="1" y="1" width="878" height="350" rx="15" fill="#fbf7ee" stroke="#d8c8b3"/>
+<text x="28" y="46" class="head">Bundled skill collections</text>
+<text x="850" y="45" class="num" text-anchor="end">45 skills</text>
+<path d="M28 68H852M28 303H852" stroke="#dfcfba" fill="none"/>
+<path d="M279.0 99V273" stroke="#e6d9c6" fill="none"/>
+<text x="279.0" y="292" text-anchor="middle" class="tick">0</text>
+<path d="M401.5 99V273" stroke="#e6d9c6" fill="none"/>
+<text x="401.5" y="292" text-anchor="middle" class="tick">7</text>
+<path d="M524.0 99V273" stroke="#e6d9c6" fill="none"/>
+<text x="524.0" y="292" text-anchor="middle" class="tick">14</text>
+<path d="M646.5 99V273" stroke="#e6d9c6" fill="none"/>
+<text x="646.5" y="292" text-anchor="middle" class="tick">21</text>
+<path d="M769.0 99V273" stroke="#e6d9c6" fill="none"/>
+<text x="769.0" y="292" text-anchor="middle" class="tick">28</text>
+<text x="28" y="124" class="label">Blender workflows</text>
+<rect x="279" y="107" width="490.0" height="22" rx="4" fill="#a45b3b"/>
+<text x="780.0" y="124" class="num">28</text>
+<text x="28" y="167" class="label">Development &amp; research</text>
+<rect x="279" y="150" width="210.0" height="22" rx="4" fill="#717f58"/>
+<text x="500.0" y="167" class="num">12</text>
+<text x="28" y="210" class="label">Design &amp; animation</text>
+<rect x="279" y="193" width="70.0" height="22" rx="4" fill="#b48856"/>
+<text x="360.0" y="210" class="num">4</text>
+<text x="28" y="253" class="label">Writing</text>
+<rect x="279" y="236" width="17.5" height="22" rx="4" fill="#927060"/>
+<text x="307.5" y="253" class="num">1</text>
+<text x="28" y="331" class="copy">Grouped by upstream collection. Available in Skills on a fresh clone.</text>
+</svg>

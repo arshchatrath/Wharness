@@ -145,6 +145,7 @@ export function createLibrary(projectRoot) {
   const folder = resolve(process.env.EVON_HARNESS_DIR || join(projectRoot, '.evon-harness'));
   const imports = join(folder, 'imports');
   const copies = join(projectRoot, '.evon-harness', 'skill-library');
+  const bundled = join(projectRoot, 'skills');
   const configPath = join(folder, 'config.json');
   const importBatches = () => entries(imports).filter(entry => entry.isDirectory());
   const listFiles = (batches = importBatches()) => batches.flatMap(entry => scanFiles(join(imports, entry.name, 'files')));
@@ -193,7 +194,11 @@ export function createLibrary(projectRoot) {
       ...scanSkills(process.env.EVON_USER_SKILLS_DIR || join(homedir(), '.agents', 'skills'), 'User · .agents/skills'),
     ];
     const files = listFiles(batches);
-    return { skills: [...new Map(skills.map(skill => [skill.id, skill])).values()], files };
+    const byId = new Map(skills.map(skill => [skill.id, skill]));
+    for (const skill of scanSkills(bundled, 'Bundled')) {
+      if (!byId.has(skill.id)) byId.set(skill.id, skill);
+    }
+    return { skills: [...byId.values()], files };
   }
 
   return {

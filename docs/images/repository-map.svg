@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="360" viewBox="0 0 880 360" role="img" aria-labelledby="title desc">
+  <title id="title">Where to work in Wharness</title>
+  <desc id="desc">The browser app in src calls the local runtime in server. The runtime reads skills. The shared folder keeps rules consistent, while tests and GitHub Actions verify changes.</desc>
+  <defs>
+    <style>
+      .title{font:600 29px Georgia,serif;fill:#2c251e}.name{font:650 19px system-ui,sans-serif;fill:#302720}.copy{font:500 14px system-ui,sans-serif;fill:#53463a}.file{font:600 14px ui-monospace,Consolas,monospace;fill:#6c4935}.icon{fill:none;stroke:#9a593a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0 0 6 3 0 6Z" fill="#a47759"/></marker>
+  </defs>
+  <rect x="1" y="1" width="878" height="358" rx="15" fill="#fbf7ee" stroke="#d8c8b3"/>
+  <path d="M28 76H852M28 289H852" stroke="#dfcfba" fill="none"/>
+  <text x="28" y="49" class="title">Where to work in Wharness</text>
+  <path d="M270 184H312" stroke="#a47759" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+  <path d="M565 184H607" stroke="#a47759" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+  <g transform="translate(28 105)">
+    <rect width="242" height="156" rx="10" fill="#faeddc" stroke="#ddc4ab"/>
+    <g transform="translate(18 20)" class="icon"><rect width="36" height="26" rx="3"/><path d="M0 7h36m-30 6h7m-7 5h14"/><circle cx="5" cy="3.5" r=".45" fill="#9a593a"/></g>
+    <text x="18" y="74" class="name">Browser app</text>
+    <text x="18" y="106" class="file">src/ · public/</text>
+    <text x="18" y="131" class="copy">Chat, settings, and artwork</text>
+  </g>
+  <g transform="translate(319 105)">
+    <rect width="246" height="156" rx="10" fill="#e9eee3" stroke="#bdc8ae"/>
+    <g transform="translate(18 18)" class="icon" style="stroke:#667950"><rect y="2" width="35" height="11" rx="2"/><rect y="17" width="35" height="11" rx="2"/><path d="M6 7.5h.5m-0.5 15h.5M13 7.5h14m-14 15h14"/></g>
+    <text x="18" y="74" class="name">Local runtime</text>
+    <text x="18" y="106" class="file">server/ · shared/</text>
+    <text x="18" y="131" class="copy">Models, tools, and storage</text>
+  </g>
+  <g transform="translate(614 105)">
+    <rect width="238" height="156" rx="10" fill="#f3e8de" stroke="#d8bdad"/>
+    <g transform="translate(18 20)" class="icon"><path d="M1 4a3 3 0 0 1 3-3h10l5 5h13a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3Z"/><path d="M8 13h11m-11 7h17"/></g>
+    <text x="18" y="74" class="name">Bundled skills</text>
+    <text x="18" y="106" class="file">skills/</text>
+    <text x="18" y="131" class="copy">Instructions and references</text>
+  </g>
+  <text x="28" y="326" class="file">test/ · .github/workflows/</text>
+  <text x="304" y="326" class="copy">Exercise the runtime and check each push or pull request.</text>
+</svg>
