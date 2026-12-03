@@ -3,6 +3,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { APICallError, generateText } from 'ai';
+import { gatedFetch, laneKey, limitKind } from './gate.js';
 import { HarnessError } from './harness.js';
 
 const defaults = {
@@ -39,11 +40,11 @@ function credential(entry) {
   return process.env[entry.credentialEnv]?.trim();
 }
 
-function route(entry, model) {
+function route(entry, model, { background = false, trace } = {}) {
   const apiKey = credential(entry);
   if (entry.credentialEnv && !apiKey) throw new HarnessError(`Set ${entry.credentialEnv} in .env and restart Evon Studio.`, 503);
   const baseURL = endpoint(entry.endpoint, entry.kind);
-  const settings = { baseURL, apiKey, fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }) };
+  const settings = { baseURL, apiKey, fetch: gatedFetch({ kind: entry.kind, key: laneKey(entry.kind, apiKey, baseURL), background, trace }) };
   let adapter;
   if (entry.kind === 'anthropic') adapter = createAnthropic(settings)(model);
   else if (entry.kind === 'openai') adapter = createOpenAI(settings).chat(model);
@@ -62,14 +63,17 @@ export function providerError(error, entry) {
   if (entry.kind === 'gnani' && status === 403) return 'This Gnani key needs LLM API access. Check its permissions in your Gnani account.';
   if (status === 401 || status === 403) return `${entry.name} rejected the credential or its permissions.`;
   if (status === 404) return `${entry.name} could not find this endpoint or model ID.`;
-  if (status === 429) return `${entry.name}’s rate limit was reached. Wait a moment and retry.`;
+  const limit = limitKind(status, APICallError.isInstance(error) ? error.responseBody : '');
+  if (limit === 'quota') return `${entry.name} reports that this key’s quota is used up, such as a daily limit. Retrying will not help until it resets. Switch the model in Session or wait for the reset.`;
+  if (limit === 'rate' && entry.kind === 'gnani') return 'Gnani is still busy with another request on this key, which allows one at a time. Studio retried twice. Wait a moment and retry, or check for other scripts using the key.';
+  if (status === 429) return `${entry.name}’s rate limit was reached. Studio retried twice. Wait a moment and retry.`;
   if (status === 400 || status === 422) return `${entry.name} rejected this request. Check the model options and supported tools.`;
   if (status >= 500) return `${entry.name} is temporarily unavailable. Try again shortly.`;
   return `The connection to ${entry.name} ended before the reply finished.`;
 }
 
 export function transientProviderError(error) {
-  if (APICallError.isInstance(error)) return [408, 429].includes(error.statusCode) || error.statusCode >= 500 || (!error.statusCode && error.isRetryable);
+  if (APICallError.isInstance(error)) return [402, 408, 429].includes(error.statusCode) || error.statusCode >= 500 || (!error.statusCode && error.isRetryable);
   return error instanceof TypeError && /fetch failed|network/i.test(error.message);
 }
 
@@ -96,9 +100,9 @@ export function providerRegistry(library) {
       return { kind: entry.kind, baseURL: endpoint(entry.endpoint, entry.kind), key };
     },
     selection,
-    route(value) {
+    route(value, options) {
       const pick = selection(value);
-      return route(find(pick.providerId), pick.model);
+      return route(find(pick.providerId), pick.model, options);
     },
     save(input, id) {
       if (id === 'gnani') throw new HarnessError('Gnani is configured in .env.');
@@ -126,6 +130,7 @@ export function providerRegistry(library) {
       const entry = find(id);
       const key = credential(entry);
       if (entry.credentialEnv && !key) throw new HarnessError(`Set ${entry.credentialEnv} in .env and restart Evon Studio.`);
+      const send = gatedFetch({ kind: entry.kind, key: laneKey(entry.kind, key, entry.endpoint) });
       const headers = entry.kind === 'anthropic' ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
         : entry.kind === 'gnani' ? { 'X-API-Key-ID': key } : key ? { Authorization: `Bearer ${key}` } : {};
       try {
@@ -134,8 +139,8 @@ export function providerRegistry(library) {
         for (let i = 0; i < 5; i++) {
           const url = new URL(`${endpoint(entry.endpoint, entry.kind)}/models`);
           if (cursor) url.searchParams.set('after_id', cursor);
-          const response = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(10_000) });
-          if (!response.ok) throw new Error();
+          const response = await send(url, { headers, signal: AbortSignal.timeout(10_000) });
+          if (!response.ok) { await response.body?.cancel(); throw new Error(); }
           const data = await response.json();
           if (!Array.isArray(data.data)) throw new Error();
           models.push(...data.data.map(item => item?.id).filter(id => typeof id === 'string' && id.length <= 240));

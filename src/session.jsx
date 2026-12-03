@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, GitBranch, Plus, Trash2 } from 'lucide-react';
 import { requestJSON } from './api';
 
 const providerTypes = {
@@ -16,7 +16,7 @@ export const initialSession = { providerId: 'gnani', workspace: '', preset: '', 
 const fetchJSON = (path, method, data) => requestJSON(path, { method, body: data && JSON.stringify(data) });
 export const loadProviders = () => fetchJSON('/providers');
 
-function ModelPicker({ value, providers, onChange, idLabel, allowEmpty }) {
+export function ModelPicker({ value, providers, onChange, idLabel, allowEmpty }) {
   const [models, setModels] = useState([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,7 +68,19 @@ export function SessionPanel({ value, providers, onSave, onProviders }) {
   const [draft, setDraft] = useState(value);
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
+  const [worktree, setWorktree] = useState('');
+  const [isolating, setIsolating] = useState(false);
   const change = next => setDraft(current => ({ ...current, ...next }));
+  async function isolate() {
+    setProblem('');
+    setIsolating(true);
+    try {
+      const result = await fetchJSON('/workspace/worktree', 'POST', { workspace: draft.workspace });
+      change({ workspace: result.workspace, preset: 'coding' });
+      setWorktree(`Created branch ${result.branch} in a separate folder. Save the session to work there. Uncommitted changes in the original folder were not copied.`);
+    } catch (error) { setProblem(error.message); }
+    finally { setIsolating(false); }
+  }
   const provider = providers.find(item => item.id === draft.providerId);
   const fallbackChange = (index, value) => change({ fallbacks: draft.fallbacks.map((entry, i) => i === index ? value : entry) });
   function reorder(index, target) {
@@ -99,7 +111,12 @@ export function SessionPanel({ value, providers, onSave, onProviders }) {
       <option value="review">Read-only Review</option>
       <option value="coding" disabled={!draft.workspace}>Coding</option>
     </select></label>
-    <p className="session-feedback">{draft.preset === 'coding' ? 'File edits, commands, and MCP calls need individual approval.' : draft.workspace || draft.preset === 'review' ? 'Inspect files and diffs with read-only tools.' : 'Choose a local folder to let the model inspect a repository.'}</p>
+    <p className="session-feedback">{draft.preset === 'coding' ? 'File edits always need approval. Commands and MCP calls need approval unless you allow them for the chat.' : draft.workspace || draft.preset === 'review' ? 'Inspect files and diffs with read-only tools.' : 'Choose a local folder to let the model inspect a repository.'}</p>
+    {draft.workspace && !worktree && <div className="recovery-actions">
+      <button type="button" className="quiet-button" disabled={isolating} onClick={isolate}><GitBranch size={15} /> {isolating ? 'Creating worktree…' : 'Use an isolated Git worktree'}</button>
+      <span>Starts a new branch from the last commit, so edits stay off your current checkout.</span>
+    </div>}
+    {worktree && <p className="session-feedback" role="status">{worktree}</p>}
     <label className="session-check"><input type="checkbox" checked={draft.useFallbacks} onChange={event => change({ useFallbacks: event.target.checked })} />Allow automatic fallback for rate limits and outages</label>
     {draft.useFallbacks && <section className="fallback-list" aria-label="Ordered fallback models">
       <p className="session-feedback">These providers may receive the conversation and selected project context. Fallback stops after the first output or tool request.</p>

@@ -11,6 +11,7 @@
     "build": "npm run mascot:svg && vite build",
     "mascot:svg": "node scripts/generate-mascot-svg.mjs",
     "skills:copy": "node scripts/copy-skills.mjs",
+    "eval": "node scripts/evon-eval.mjs",
     "documents:setup": "node scripts/setup-documents.mjs",
     "start": "node server/index.js",
     "check": "node scripts/check-source.mjs && npm run build",

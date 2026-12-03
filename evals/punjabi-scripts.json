@@ -1,0 +1,111 @@
+{
+  "name": "Punjabi: Gurmukhi and Romanized",
+  "description": "The same four questions asked in Gurmukhi and in Romanized Punjabi. Each reply must use the script the prompt asks for and give the expected answer.",
+  "settings": {
+    "temperature": 0,
+    "maxOutputTokens": 4096
+  },
+  "cases": [
+    {
+      "id": "water-gurmukhi",
+      "group": "water",
+      "variant": "Gurmukhi",
+      "prompt": "Translate the English word \"water\" into Punjabi in Gurmukhi script. Reply with only the word.",
+      "expect": {
+        "script": "gurmukhi",
+        "maxWords": 2,
+        "anyOf": [
+          "ਪਾਣੀ"
+        ]
+      }
+    },
+    {
+      "id": "water-romanized",
+      "group": "water",
+      "variant": "Romanized",
+      "prompt": "Translate the English word \"water\" into Punjabi written in Roman letters. Reply with only the word.",
+      "expect": {
+        "script": "latin",
+        "maxWords": 2,
+        "anyOf": [
+          "paani",
+          "pani",
+          "paanee",
+          "panee"
+        ]
+      }
+    },
+    {
+      "id": "sum-gurmukhi",
+      "group": "sum",
+      "variant": "Gurmukhi",
+      "prompt": "ਦੋ ਜਮ੍ਹਾਂ ਤਿੰਨ ਕਿੰਨੇ ਹੁੰਦੇ ਹਨ? ਸਿਰਫ਼ ਅੰਕ ਲਿਖੋ।",
+      "expect": {
+        "pattern": "^[0-9੦-੯.।\\s]+$",
+        "answerPattern": "^\\s*(5|੫)[.।]?\\s*$"
+      }
+    },
+    {
+      "id": "sum-romanized",
+      "group": "sum",
+      "variant": "Romanized",
+      "prompt": "Do jama tinn kinne hunde han? Sirf ank likho.",
+      "expect": {
+        "pattern": "^[0-9.\\s]+$",
+        "answerPattern": "^\\s*5\\.?\\s*$"
+      }
+    },
+    {
+      "id": "weekday-gurmukhi",
+      "group": "weekday",
+      "variant": "Gurmukhi",
+      "prompt": "ਜੇ ਹਫ਼ਤੇ ਦਾ ਪਹਿਲਾ ਦਿਨ ਸੋਮਵਾਰ ਹੋਵੇ, ਤਾਂ ਤੀਜਾ ਦਿਨ ਕਿਹੜਾ ਹੈ? ਸਿਰਫ਼ ਦਿਨ ਦਾ ਨਾਮ ਗੁਰਮੁਖੀ ਵਿੱਚ ਲਿਖੋ।",
+      "expect": {
+        "script": "gurmukhi",
+        "maxWords": 2,
+        "anyOf": [
+          "ਬੁੱਧਵਾਰ",
+          "ਬੁਧਵਾਰ"
+        ]
+      }
+    },
+    {
+      "id": "weekday-romanized",
+      "group": "weekday",
+      "variant": "Romanized",
+      "prompt": "Je hafte da pehla din Somvar hove, taan teeja din kehda hai? Sirf din da naam Roman Punjabi vich likho.",
+      "expect": {
+        "script": "latin",
+        "maxWords": 2,
+        "anyOf": [
+          "budhvar",
+          "buddhvar",
+          "budhwar",
+          "buddhwar",
+          "budhvaar",
+          "budhwaar"
+        ]
+      }
+    },
+    {
+      "id": "introduce-gurmukhi",
+      "group": "introduce",
+      "variant": "Gurmukhi",
+      "prompt": "ਕਿਰਪਾ ਕਰਕੇ ਇੱਕ ਵਾਕ ਵਿੱਚ ਆਪਣੀ ਜਾਣ-ਪਛਾਣ ਦਿਓ। ਸਿਰਫ਼ ਗੁਰਮੁਖੀ ਵਿੱਚ ਲਿਖੋ।",
+      "expect": {
+        "script": "gurmukhi",
+        "maxLines": 2
+      }
+    },
+    {
+      "id": "introduce-romanized",
+      "group": "introduce",
+      "variant": "Romanized",
+      "prompt": "Kirpa karke ikk vaak vich apni jaan-pehchaan dio. Sirf Roman Punjabi vich likho.",
+      "expect": {
+        "script": "latin",
+        "maxLines": 2
+      }
+    }
+  ]
+}

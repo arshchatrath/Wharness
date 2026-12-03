@@ -1,15 +1,17 @@
 import 'dotenv/config';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import express from 'express';
 import { createChatRoutes } from './chat.js';
+import { listReports, listSuites, readSuite, runEval, saveReport } from './evals.js';
 import { openHistory } from './history.js';
 import { createLibrary, HarnessError } from './harness.js';
 import { connectorConfig, probeConnector } from './mcp.js';
 import { providerRegistry } from './providers.js';
 import { knownCredentials } from './session.js';
-import { workspaceFor } from './workspace.js';
+import { createWorktree, workspaceFor } from './workspace.js';
 import { voiceService } from './voice.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -102,6 +104,48 @@ app.delete('/api/harness/connectors/:id', (req, res) => {
   res.sendStatus(204);
 });
 
+app.post('/api/workspace/worktree', async (req, res) => {
+  const workspace = workspaceFor(req.body?.workspace);
+  if (!workspace) throw new HarnessError('Enter the workspace folder first.');
+  res.status(201).json(await createWorktree(workspace, join(library.folder, 'worktrees')));
+});
+const evalSuites = join(root, 'evals');
+const evalReports = join(library.folder, 'evals');
+const reportName = name => /^[\w.-]+\.json$/.test(name) ? name : null;
+let evalRunning = false;
+app.get('/api/evals', (_req, res) => res.json({ suites: listSuites(evalSuites), reports: listReports(evalReports) }));
+app.get('/api/evals/reports/:name', (req, res) => {
+  const name = reportName(req.params.name);
+  if (!name || !existsSync(join(evalReports, name))) throw new HarnessError('This eval report could not be found.', 404);
+  res.set('Content-Disposition', `attachment; filename="${name}"`);
+  res.type('application/json').send(readFileSync(join(evalReports, name), 'utf8'));
+});
+app.post('/api/evals/run', async (req, res) => {
+  const file = typeof req.body?.suite === 'string' && reportName(req.body.suite);
+  if (!file || !existsSync(join(evalSuites, file))) throw new HarnessError('Choose an eval suite.');
+  const { targets, cases } = req.body;
+  if (!Array.isArray(targets) || !targets.length || targets.length > 4) throw new HarnessError('Choose 1 to 4 targets.');
+  if (cases != null && (!Array.isArray(cases) || cases.some(id => typeof id !== 'string'))) throw new HarnessError('Choose valid case IDs.');
+  targets.forEach(target => providers.selection(target));
+  const suite = readSuite(join(evalSuites, file));
+  if (evalRunning) throw new HarnessError('An eval is already running. Stop it first.', 409);
+  evalRunning = true;
+  const controller = new AbortController();
+  res.on('close', () => controller.abort());
+  res.set('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.flushHeaders();
+  const send = event => { if (!res.destroyed) res.write(`${JSON.stringify(event)}\n`); };
+  try {
+    const redact = knownCredentials(providers.list(), library.config().connectors).redact;
+    const report = await runEval({ suite, targets, caseIds: cases, providers, redact, signal: controller.signal, onEvent: send });
+    send({ type: 'saved', name: saveReport(evalReports, report) });
+  } catch (error) {
+    if (!controller.signal.aborted) send({ type: 'error', message: error instanceof HarnessError ? error.message : 'The eval stopped unexpectedly.' });
+  } finally {
+    evalRunning = false;
+    res.end();
+  }
+});
 app.get('/api/providers', (_req, res) => res.json(providers.list()));
 function saveProvider(req, res) {
   const serialized = JSON.stringify(req.body ?? {});

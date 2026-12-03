@@ -72,9 +72,20 @@ function skillInfo(path, markdown, source) {
   };
 }
 
+// Every scan reads hundreds of SKILL.md files. Reuse a summary until the file's size or mtime changes.
+const summaries = new Map();
 function readSkillSummary(path, source) {
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.size > maxSkillBytes) return null;
+  const stamp = `${source}\0${stat.size}\0${stat.mtimeMs}`;
+  const cached = summaries.get(path);
+  if (cached?.stamp === stamp) return { ...cached.info };
+  const info = parseSkillSummary(path, source, stat);
+  summaries.set(path, { stamp, info });
+  return { ...info };
+}
+
+function parseSkillSummary(path, source, stat) {
   const handle = openSync(path, 'r');
   try {
     const preview = Buffer.alloc(8192);

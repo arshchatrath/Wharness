@@ -6,9 +6,11 @@ import '@fontsource-variable/noto-sans-tamil';
 import './styles.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDown, ArrowDownToLine, ArrowUp, AudioLines, BookOpen, CircleHelp, HardDrive, KeyRound, Languages, Menu, MessageSquare, Mic, MoreHorizontal, Paperclip, Pause, Pencil, Play, Plus, Puzzle, Search, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
+import { Activity, FlaskConical, ArrowDown, ArrowDownToLine, ArrowUp, AudioLines, BookOpen, CircleHelp, HardDrive, KeyRound, Languages, Menu, MessageSquare, Mic, MoreHorizontal, Paperclip, Pause, Pencil, Play, Plus, Puzzle, Search, ShieldOff, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
 import { request, requestJSON, streamChat } from './api';
 import { Message } from './messages';
+import { DiagnosticsDialog, RunsPanel } from './runs';
+import { EvalsPanel } from './evals';
 import { HarnessPanel, emptyHarness, readHarness, saveHarness, selectionSize } from './harness';
 import { selectionLimits } from '../shared/harness-policy';
 import { AttachmentChips, useFileDrop } from './composer-attachments';
@@ -104,6 +106,7 @@ function App() {
   const [running, setRunning] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [scrolledUp, setScrolledUp] = useState(false);
+  const [runsOpen, setRunsOpen] = useState(false);
   const [motionPaused, setMotionPaused] = useState(() => {
     try { return localStorage.getItem(motionKey) === 'true'; }
     catch { return false; }
@@ -166,9 +169,12 @@ function App() {
     const reply = chat.messages.findLast(message => message.role === 'assistant' && ['complete', 'error'].includes(message.status) && message.metrics?.providerId);
     if (!reply || titleAttempts.current.get(chat.id) === reply.id) return;
     titleAttempts.current.set(chat.id, reply.id);
-    requestJSON(`/chats/${encodeURIComponent(chat.id)}/title`, { method: 'POST' })
-      .then(metadata => {
-        if (metadata.title_state !== 'saved') return;
+    const promptTitle = [...(chat.messages.find(message => message.role === 'user')?.text.trim().split(/\s+/).slice(0, 8).join(' ') ?? '')].slice(0, 60).join('');
+    requestJSON(`/chats/${encodeURIComponent(chat.id)}${settings.autoTitle === false && promptTitle ? '' : '/title'}`,
+      settings.autoTitle === false && promptTitle ? { method: 'PATCH', body: JSON.stringify({ title: promptTitle }) } : { method: 'POST' })
+      .then(({ title, title_state }) => {
+        if (title_state !== 'saved') return;
+        const metadata = { title, title_state };
         setCache(previous => {
           const entry = previous[chat.id];
           return entry?.title_state === 'pending' ? { ...previous, [chat.id]: { ...entry, ...metadata } } : previous;
@@ -341,8 +347,8 @@ function App() {
     catch { /* The setting remains active for this tab. */ }
   }
 
-  async function submit({ regenerate = false } = {}) {
-    const prompt = draft.trim();
+  async function submit({ regenerate = false, maxOutputTokens, preset } = {}) {
+    const prompt = (preset ?? draft).trim();
     if (active.current || fileDrop.upload.current || voice.micState !== 'idle' || (id && !chat) || (!prompt && !regenerate)) return;
     voice.cancel();
     const run = { id, controller: new AbortController(), revision: routeRevision.current };
@@ -358,11 +364,12 @@ function App() {
       }
       const parameters = {
         temperature: settings.temperature === '' ? undefined : Number(settings.temperature),
-        maxOutputTokens: settings.maxOutputTokens === '' ? undefined : Number(settings.maxOutputTokens),
+        maxOutputTokens: maxOutputTokens ?? (settings.maxOutputTokens === '' ? undefined : Number(settings.maxOutputTokens)),
+        maxSteps: settings.maxSteps === '' || settings.maxSteps == null ? undefined : Number(settings.maxSteps),
         system: settings.system || undefined,
       };
-      const turnHarness = regenerate ? harness : { ...harness, skills: [...new Set([...harness.skills, ...promptSkills.map(skill => skill.id)])] };
-      await streamChat({ chatId: id, prompt, regenerate, editId: regenerate ? undefined : editing?.id, settings: parameters, harness: turnHarness, session }, run.controller, event => {
+      const turnHarness = regenerate || preset ? harness : { ...harness, skills: [...new Set([...harness.skills, ...promptSkills.map(skill => skill.id)])] };
+      await streamChat({ chatId: id, prompt, regenerate, editId: regenerate || preset ? undefined : editing?.id, settings: parameters, harness: turnHarness, session }, run.controller, event => {
         if (event.type === 'start') {
           run.id = event.chat.id;
           if (!id) {
@@ -372,7 +379,7 @@ function App() {
           upsertChat(event.chat);
           if (routeRevision.current === run.revision) {
             if (!id) openChat(run.id);
-            else if (!regenerate) { setDraft(''); setPromptSkills([]); setEditing(null); }
+            else if (!regenerate && !preset) { setDraft(''); setPromptSkills([]); setEditing(null); }
           }
         } else if (event.type === 'finish') {
           upsertChat(event.chat);
@@ -385,7 +392,7 @@ function App() {
             }
             else if (last?.status === 'error') mascotActivity.failure();
           }
-        } else if (['text', 'reasoning', 'tool', 'notice'].includes(event.type)) {
+        } else if (['text', 'reasoning', 'tool', 'notice', 'run'].includes(event.type)) {
           if (event.type === 'tool' && readRoute() === run.id) {
             if (event.tool.status === 'completed') mascotActivity.celebrate();
             else if (event.tool.status === 'failed') mascotActivity.failure();
@@ -395,6 +402,7 @@ function App() {
             if (!current) return previous;
             const messages = current.messages.map(message => {
               if (message.id !== event.id) return message;
+              if (event.type === 'run') return { ...message, run: event.run };
               if (event.type === 'notice') return { ...message, metrics: { ...message.metrics, notices: [...(message.metrics?.notices ?? []), event.message] } };
               if (event.type !== 'tool') return { ...message, [event.type]: message[event.type] + event.delta };
               const tools = message.tools || [];
@@ -422,6 +430,19 @@ function App() {
       setRunning(false);
       setStopping(false);
     }
+  }
+
+  async function forkChat(messageId) {
+    try {
+      const next = await requestJSON(`/chats/${encodeURIComponent(id)}/fork`, { method: 'POST', body: JSON.stringify({ messageId }) });
+      saveHarness(next.id, readHarness(id));
+      upsertChat(next);
+      openChat(next.id);
+    } catch (error) { setNotice(error.message); }
+  }
+
+  async function revertTool(toolId) {
+    upsertChat(await requestJSON(`/chats/${encodeURIComponent(id)}/tools/${encodeURIComponent(toolId)}/revert`, { method: 'POST' }));
   }
 
   async function stop() {
@@ -485,6 +506,7 @@ function App() {
       <div className="sidebar-controls">
         <button type="button" className="btn filled new-chat" onClick={() => { openChat(null); mascotActivity.introduce(); requestAnimationFrame(() => input.current?.focus()); }}><Plus size={18} /> New chat</button>
         <button type="button" className="find-chat" onClick={() => setDialog({ type: 'search' })}><Search size={16} /><span>Find a chat</span><kbd>Ctrl K</kbd></button>
+        <button type="button" className="find-chat" onClick={() => { refreshProviders().catch(() => {}); setDialog({ type: 'evals' }); }}><FlaskConical size={16} /><span>Evals</span></button>
       </div>
       <div className="history-label">CHAT HISTORY</div>
       <nav className="history-list" aria-label="Saved conversations">
@@ -520,6 +542,9 @@ function App() {
           <button type="button" className="harness-nav" aria-label="Harness" aria-haspopup="dialog" aria-expanded={dialog?.type === 'harness'} title="Harness" onClick={() => setDialog({ type: 'harness' })}>
             <Puzzle size={17} /><span className="harness-label">Harness</span>{selectedCount > 0 && <span className="harness-count" aria-hidden="true">{selectedCount}</span>}
           </button>
+          {chat && <button type="button" className="harness-nav" aria-label="Runs" aria-pressed={runsOpen} title="Requests, context and timing for each reply" onClick={() => setRunsOpen(!runsOpen)}>
+            <Activity size={17} /><span className="harness-label">Runs</span>
+          </button>}
           <button type="button" className="icon-button motion-button" aria-label="Pause background animation" aria-pressed={motionPaused} title={motionPaused ? 'Resume background animation' : 'Pause background animation'} onClick={toggleMotion}>
             {motionPaused ? <Play size={17} /> : <Pause size={17} />}
           </button>
@@ -531,13 +556,18 @@ function App() {
             {menu && <div className="chat-menu">
               <button type="button" onClick={() => { setDialog({ type: 'rename', target: chat }); setMenu(false); }}><Pencil size={16} /> Rename chat</button>
               <ExportChat chat={chat} onDone={() => setMenu(false)} />
+              <button type="button" onClick={() => { setDialog({ type: 'diagnostics' }); setMenu(false); }}><Activity size={16} /> Export diagnostics</button>
+              {chat.allow?.length > 0 && <button type="button" disabled={currentRunning} onClick={() => {
+                setMenu(false);
+                requestJSON(`/chats/${encodeURIComponent(chat.id)}/allow`, { method: 'DELETE' }).then(upsertChat).catch(error => setNotice(error.message));
+              }}><ShieldOff size={16} /> Clear {chat.allow.length} always-allow {chat.allow.length === 1 ? 'rule' : 'rules'}</button>}
               <button type="button" className="danger-text" disabled={currentRunning} onClick={() => { setDialog({ type: 'delete', target: chat }); setMenu(false); }}><Trash2 size={16} /> Delete chat</button>
             </div>}
           </div>}
         </div>
       </div>
 
-      <div className={`workbench ${id ? 'thread-mode' : 'welcome-mode'}`}>
+      <div className={`workbench ${id ? 'thread-mode' : 'welcome-mode'}${runsOpen && chat ? ' with-runs' : ''}`}>
       {!id ? <Welcome /> : <div className="thread-scroll" ref={scroll} onScroll={event => {
         const element = event.currentTarget;
         pinToBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 110;
@@ -545,8 +575,9 @@ function App() {
       }}>
         <div className="workspace-width thread">
           {chat ? <><h1 className="sr-only">{chat.title}</h1>{chat.messages.map((message, index) => <Message key={message.id} message={message}
-            last={index === chat.messages.length - 1} busy={running} onEdit={beginEdit} onRetry={() => submit({ regenerate: true })}
-            onDecision={(toolId, approved) => request(`/chats/${encodeURIComponent(id)}/tools/${encodeURIComponent(toolId)}/decision`, { method: 'POST', body: JSON.stringify({ approved }) })} />)}</>
+            last={index === chat.messages.length - 1} busy={running} onEdit={beginEdit} onRetry={options => submit({ regenerate: true, ...options })}
+            onContinue={() => submit({ preset: 'Continue the task from where you stopped. Use tools as needed and report what is still unfinished.' })}
+            onRevert={revertTool} onFork={forkChat} onDecision={(toolId, approved, remember) => request(`/chats/${encodeURIComponent(id)}/tools/${encodeURIComponent(toolId)}/decision`, { method: 'POST', body: JSON.stringify({ approved, remember }) })} />)}</>
             : <p className="thread-loading">{notice ? 'Chat unavailable' : 'Opening chat…'}</p>}
         </div>
       </div>}
@@ -594,6 +625,7 @@ function App() {
       </div>
       {!id && <SamplePrompts onSample={compose} />}
       </div>
+      {runsOpen && chat && <RunsPanel chat={chat} onClose={() => setRunsOpen(false)} onExport={() => setDialog({ type: 'diagnostics' })} />}
     </div>
     </div>
     </div>
@@ -613,6 +645,10 @@ function App() {
       catch { setNotice('Settings apply to this session. Browser storage is unavailable.'); }
       setDialog(null);
     }} />}
+    {dialog?.type === 'evals' && <Modal heading="Evals" wide onClose={() => setDialog(null)}>
+      <EvalsPanel providers={providers} session={session} />
+    </Modal>}
+    {dialog?.type === 'diagnostics' && chat && <DiagnosticsDialog chat={chat} onClose={() => setDialog(null)} />}
     {dialog?.type === 'search' && <SearchChats chats={chats} onSelect={chatId => { openChat(chatId); if (drawer) requestAnimationFrame(() => mobileMenu.current?.focus()); }} onClose={() => setDialog(null)} />}
     {(dialog?.type === 'rename' || dialog?.type === 'delete') && <Modal heading={dialog.type === 'rename' ? 'Rename chat' : 'Delete chat?'} onClose={() => setDialog(null)}>
       <form className="settings-form" onSubmit={handleChatAction}>

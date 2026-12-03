@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, linkSync, lstatSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { createTwoFilesPatch } from 'diff';
 import { privateName } from '../shared/harness-policy.js';
@@ -114,6 +114,45 @@ function command(root, executable, args, signal) {
   });
 }
 
+/** The workspace's AGENTS.md, the shared convention for agent instructions, capped at 24,000 characters. */
+export function projectInstructions(root) {
+  if (!root) return null;
+  try {
+    const { content } = read(root, 'AGENTS.md', true);
+    if (!content?.trim()) return null;
+    return { content: content.slice(0, 24_000), chars: content.length, trimmed: content.length > 24_000 };
+  } catch { return null; }
+}
+
+/** Restore a file to its content before an approved edit, only if nothing has changed it since. */
+export function revertEdit(root, path, before, after) {
+  const current = read(root, path, true);
+  if (current.content !== after) throw new HarnessError('The file has changed since this edit, so it was not reverted. Undo it by hand or ask for a fix.', 409);
+  if (before === null) {
+    rmSync(current.path);
+    return;
+  }
+  const draft = join(dirname(current.path), `.evon-${randomUUID()}.tmp`);
+  try {
+    writeFileSync(draft, before, { flag: 'wx', mode: current.stat.mode & 0o777 });
+    renameSync(draft, current.path);
+  } finally { rmSync(draft, { force: true }); }
+}
+
+/** Create a Git worktree on a new branch from HEAD, so a coding chat's edits stay off the original checkout. */
+export async function createWorktree(root, folder) {
+  const signal = AbortSignal.timeout(30_000);
+  const top = await command(root, 'git', ['rev-parse', '--show-toplevel'], signal);
+  if (top.error) throw new HarnessError('This workspace is not inside a Git repository with a commit.');
+  const name = `evon-${new Date().toISOString().slice(0, 10)}-${randomUUID().slice(0, 6)}`;
+  mkdirSync(folder, { recursive: true });
+  const path = join(folder, name);
+  const branch = `evon/${name}`;
+  const result = await command(root, 'git', ['worktree', 'add', '-b', branch, path, 'HEAD'], signal);
+  if (result.error) throw new HarnessError(`Git could not create the worktree. ${result.text.split(/\r?\n/).slice(1).join(' ').trim().slice(0, 300)}`, 502);
+  return { workspace: realFolder(path), branch };
+}
+
 export function workspaceTools(root, preset, signal) {
   if (!root) return {};
   const readTools = {
@@ -174,20 +213,32 @@ export function workspaceTools(root, preset, signal) {
     ...readTools,
     workspace_edit: {
       name: 'Edit workspace file', source: 'Workspace', kind: 'write',
-      description: 'Replace one exact text occurrence in a file, or create a file in an existing directory with create=true and oldText="". Read the file first and preserve existing formatting.',
-      inputSchema: schema({ path: text, oldText: text, newText: text, create: { type: 'boolean' } }, ['path', 'oldText', 'newText']),
-      prepare({ path, oldText, newText, create = false }) {
-        if (typeof oldText !== 'string' || typeof newText !== 'string' || newText.includes('\0')) throw new HarnessError('Provide valid replacement text.');
+      description: 'Replace exact text in a file, or create a file in an existing directory with create=true and oldText="". For several changes to one file, pass edits: [{oldText, newText}, …] in one call instead of oldText and newText; they apply in order and each oldText must match exactly once. Read the file first and preserve existing formatting.',
+      inputSchema: schema({
+        path: text, oldText: text, newText: text, create: { type: 'boolean' },
+        edits: { type: 'array', minItems: 1, maxItems: 30, items: schema({ oldText: text, newText: text }) },
+      }, ['path']),
+      prepare({ path, oldText, newText, create = false, edits }) {
+        if (edits != null && (oldText != null || newText != null || create)) throw new HarnessError('Use either edits, or oldText and newText.');
+        const changes = edits ?? [{ oldText, newText }];
+        if (!Array.isArray(changes) || !changes.length || changes.length > 30 ||
+            changes.some(change => typeof change?.oldText !== 'string' || typeof change?.newText !== 'string' || change.newText.includes('\0'))) {
+          throw new HarnessError('Provide valid replacement text.');
+        }
         const previous = read(root, path, create);
         const before = previous.content;
         const original = before ?? '';
-        const old = original.includes('\r\n') ? oldText.replace(/\r?\n/g, '\r\n') : oldText;
-        const replacement = original.includes('\r\n') ? newText.replace(/\r?\n/g, '\r\n') : newText;
-        const index = original.indexOf(old);
-        if (create ? before !== null || old : !old || index < 0 || original.indexOf(old, index + 1) >= 0) {
-          throw new HarnessError('For edits, oldText must match exactly once. For new files, use create=true with empty oldText.');
+        const crlf = original.includes('\r\n');
+        let next = original;
+        for (const [position, change] of changes.entries()) {
+          const old = crlf ? change.oldText.replace(/\r?\n/g, '\r\n') : change.oldText;
+          const replacement = crlf ? change.newText.replace(/\r?\n/g, '\r\n') : change.newText;
+          const index = next.indexOf(old);
+          if (create ? before !== null || old : !old || index < 0 || next.indexOf(old, index + 1) >= 0) {
+            throw new HarnessError(`${changes.length > 1 ? `Edit ${position + 1} of ${changes.length}: ` : ''}For edits, oldText must match exactly once. For new files, use create=true with empty oldText.`);
+          }
+          next = next.slice(0, index) + replacement + next.slice(index + old.length);
         }
-        const next = original.slice(0, index) + replacement + original.slice(index + old.length);
         if (before === next || Buffer.byteLength(next) > maxFile) throw new HarnessError('Make a change that keeps the file under 256 KB.');
         return { before, next, preview: createTwoFilesPatch(create ? '/dev/null' : path, path, original, next) };
       },
@@ -207,7 +258,7 @@ export function workspaceTools(root, preset, signal) {
             }
           } else renameSync(draft, current.path);
         } finally { rmSync(draft, { force: true }); }
-        return { text: `Saved ${path}.` };
+        return { text: `Saved ${path}.`, undo: { path, before, after: next } };
       },
     },
     workspace_command: {

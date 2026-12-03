@@ -1,32 +1,14 @@
-/*
-  taste-skill motion.css - the micro-interactions a company site has (figma.com, x.ai): one small
-  opt-in layer over system.css and ui/cards.css. Link it after them (data-motion on <html> is optional);
-  load motion.js once (it adds the tab indicator, the number tick and the card loops).
-  The layer is ON as soon as this file is linked: no attribute is needed (a hover shot of a linked card or photo
-  shows the 2px lift and the 1.03 zoom). <html data-motion="off"> switches the whole layer off; data-motion="live"
-  is the number tick in a headless shot (motion.js).
-  references/motion.md says what moves and how fast. Everything here answers the pointer, the
-  keyboard or a number coming into view once, plus the hero's one entrance on load (the end of this
-  file); nothing moves because the page scrolled (that is a dealt moment's job, assets/moments).
-
-  Hover moves sit under (hover: hover) and (pointer: fine): a phone never keeps a stuck hover.
-  Hover out runs 120ms against 150ms in (motion.md, tokens).
-  Under prefers-reduced-motion colours still change and a press still shows; nothing moves or scales.
-*/
+/* Button, link and welcome-screen motion, adapted from taste-skill. */
 
 :root {
   --m-in: 150ms;                              /* hover in: buttons, links, nav, tabs */
   --m-out: 120ms;                             /* hover out */
   --m-press: 90ms;                            /* a press */
-  --m-panel: 200ms;                           /* a menu or sheet opening */
-  --m-close: 120ms;                           /* a menu closing */
-  --m-slide: 240ms;                           /* an indicator travelling between two tabs or links */
   --m-image: 600ms;                           /* a photograph scaling inside its mask */
   --m-image-out: 400ms;                       /* ...and settling back */
   --m-ease: var(--ease, cubic-bezier(.2, .8, .2, 1)); /* the one UI ease-out (system.css --ease): fast start, soft landing */
   --m-ease-io: cubic-bezier(.65, 0, .35, 1);  /* the indicator: leaves and lands softly */
   --m-ease-enter: cubic-bezier(.22, 1, .36, 1); /* an entrance settling: long soft tail, never past its mark */
-  --m-cycle: 3.2s;                            /* one cycle of a card's loop (2.5-4 s) */
   --m-lift: -2px;
 }
 
@@ -102,51 +84,6 @@ html:not([data-motion="off"]) .link { background-size: 0% 1px, calc(100% - 1em -
 html:not([data-motion="off"]) .link:is(:hover, :focus-visible) { background-size: calc(100% - 1em - var(--s-2)) 1px, calc(100% - 1em - var(--s-2)) 1px; }
 html:not([data-motion="off"]) .link, html:not([data-motion="off"]) .link:is(:hover, :focus-visible) { background-position: 0 100%, 0 100%; }
 html:not([data-motion="off"]) .footer ul a:hover { color: var(--ink); }
-
-/* ---------------------------------------------------------------- navigation */
-/* the nav words take no pill (ST-08, ST-11): system.css draws the underline under a word from the left on hover and focus, and
-   takes it away to the right; the page you are on keeps its still bar (system.css draws it, at the same inset) */
-@media (min-width: 1024px) {
-  /* the full-width panel: fades and settles 6px in 200ms with its columns together (one surface, read
-     as one); it closes in 120ms. While one menu is open, the next word swaps the panel at once
-     (motion.js .m-menu-open) */
-  html:not([data-motion="off"]) .nav__menu {
-    transform: translateY(-6px);
-    transition: opacity var(--m-close) var(--m-ease), transform var(--m-close) var(--m-ease), visibility 0s linear var(--m-close);
-  }
-  html:not([data-motion="off"]) .nav__item:is(:hover, :focus-within) > .nav__menu {
-    transition: opacity var(--m-panel) var(--m-ease) 150ms, transform var(--m-panel) var(--m-ease) 150ms, visibility 0s linear 150ms;
-  }
-  /* .m-menu-open comes on when the first panel starts to show (150ms): from then the next word swaps
-     the panel at once. Duration and delay go to 0, the properties stay listed, so the panel that is
-     still fading in finishes its own 200ms instead of snapping */
-  html:not([data-motion="off"]) .nav.m-menu-open .nav__menu,
-  html:not([data-motion="off"]) .nav.m-menu-open .nav__item:is(:hover, :focus-within) > .nav__menu { transition-duration: 0s; transition-delay: 0s; }
-  html:not([data-motion="off"]) .menu-col a { transition: color var(--m-out) var(--m-ease); }
-  html:not([data-motion="off"]) .menu-col a:hover { transition-duration: var(--m-in); }
-  html:not([data-motion="off"]) .menu-card .panel { transition: border-color var(--m-out) var(--m-ease); }
-}
-/* the phone sheet slides in 8px and fades (system.js opens it) */
-@media (max-width: 1023px) {
-  html:not([data-motion="off"]) .nav.is-open .nav__links { transition: opacity var(--m-panel) var(--m-ease), transform var(--m-panel) var(--m-ease); }
-  @starting-style { html:not([data-motion="off"]) .nav.is-open .nav__links { opacity: 0; transform: translateY(-8px); } }
-}
-
-/* ---------------------------------------------------------------- tabs: the indicator slides */
-html:not([data-motion="off"]) .tabs.m-has-ind { position: relative; isolation: isolate; }
-html:not([data-motion="off"]) .tabs.m-has-ind .tab { position: relative; z-index: 1; }
-html:not([data-motion="off"]) .tabs.m-has-ind .tab[aria-selected="true"] { background: transparent; border-color: transparent; }
-/* the pill takes its new size at once and travels by transform alone (motion.js: it starts scaled to
-   the old tab's size at the old place and settles to scale 1 at the new one), so nothing is laid out
-   again while it moves and its corners are true at rest */
-.m-tab-ind {
-  position: absolute; left: 0; top: 0; z-index: 0; width: var(--w, 0px); height: var(--h, 0px);
-  border-radius: var(--r-btn); background: var(--ink); pointer-events: none;
-  transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--sx, 1), var(--sy, 1)); transform-origin: 0 0;
-  transition: transform var(--m-slide) var(--m-ease-io);
-}
-.m-tab-ind.is-jump { transition: none; }
-html:not([data-motion="off"]) .tab { transition: color var(--m-slide) var(--m-ease), border-color var(--m-out) var(--m-ease), background-color var(--m-out) var(--m-ease); }
 
 /* ---------------------------------------------------------------- focus */
 /* the ring (system.css) is drawn in full in the frame the focus lands; no transition */
@@ -234,26 +171,6 @@ html:not([data-motion="off"]) .field :is(input, select, textarea):focus, .m-inpu
 /* ---------------------------------------------------------------- FAQ
    Every answer stays open (ST-47, system.css): nothing here opens, closes or animates its height. */
 
-/* ---------------------------------------------------------------- numbers that tick once */
-[data-m-count] { font-variant-numeric: tabular-nums; }
-
-/* ---------------------------------------------------------------- loops inside a card's panel */
-/* a CSS loop the page writes inside [data-m-loop] runs one cycle in --m-cycle (2.5-4 s) and repeats
-   while on screen; motion.js pauses it off screen and restarts it on hover (motion.md) */
-[data-m-loop] { --m-cycle: 3.2s; --m-still: 0.6; --m-safe: 48px; }
-/* the pause button (a 32px disc 12px in from the bottom-right corner) gets a clear band: content in
-   the flow ends --m-safe (48px) above the bottom edge, and a fading stage dissolves above that band,
-   never under the button. Size the panel so the loop's subject sits above the fade */
-[data-m-loop]:not(:has(> .stage)) { padding-bottom: var(--m-safe); }
-[data-m-loop] > .stage:is(.stage--fade-b, .stage--fade-br) { bottom: var(--m-safe); }
-/* on a phone (as ui.js does) and under reduced motion a loop holds its finished picture: the frame at
-   --m-still (0-1) of the cycle, set on the loop where the picture is complete */
-@media (max-width: 639px) {
-  [data-m-loop] * { animation-duration: var(--m-cycle) !important; animation-delay: calc(-1 * var(--m-still) * var(--m-cycle)) !important;
-                    animation-play-state: paused !important; }
-}
-[data-m-loop].is-m-off *, [data-m-loop].is-m-paused * { animation-play-state: paused !important; }
-
 /* ---------------------------------------------------------------- the hero's entrance */
 /* Once on load the hero enters (motion.js enter(), motion.md): the h1 line by line out of word masks,
    then its lead, each button and its facts 60ms apart, the picture settling; about 1.1 s.
@@ -304,10 +221,8 @@ html:not([data-motion="off"]) .field :is(input, select, textarea):focus, .m-inpu
   html:not([data-motion="off"]) .btn:is(:hover, :active), html:not([data-motion="off"]) :is(.btn--arrow, .link):hover::after,
   :is(a, button):hover > .m-arrow :is(.m-arrow__head, .m-arrow__stem) { transform: none !important; }
   .m-arrow__stem { opacity: 1; transform: none; }
-  html:not([data-motion="off"]) .nav__menu { transform: none !important; }
   /* the controls keep their state and their colour change, without travel: the tab pill and the switch
      knob jump, the tick fades in at full size, the underline is drawn at once */
-  .m-tab-ind { transition: none; }
   .m-switch::before { transition-property: background-color; }
   .m-switch:active::before { transform: none; }
   .m-switch[aria-checked="true"]::before, .m-switch[aria-checked="true"]:active::before { transform: translateX(16px); }
@@ -316,6 +231,4 @@ html:not([data-motion="off"]) .field :is(input, select, textarea):focus, .m-inpu
   /* a press still shows, as a deeper tone instead of a move */
   html:not([data-motion="off"]) .btn--primary:active { background: color-mix(in oklab, var(--action) 74%, var(--bg)); }
   html:not([data-motion="off"]) .btn--secondary:active { background: color-mix(in oklab, var(--bg) 86%, var(--ink)); }
-  [data-m-loop] * { animation-duration: var(--m-cycle) !important; animation-iteration-count: infinite !important;
-                    animation-delay: calc(-1 * var(--m-still) * var(--m-cycle)) !important; animation-play-state: paused !important; }
 }

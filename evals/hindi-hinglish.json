@@ -1,0 +1,74 @@
+{
+  "name": "Hindi: Devanagari and Hinglish",
+  "description": "The same three questions asked in Devanagari Hindi and in Romanized Hinglish, checking the answer and the script of the reply.",
+  "settings": {
+    "temperature": 0,
+    "maxOutputTokens": 4096
+  },
+  "cases": [
+    {
+      "id": "word-devanagari",
+      "group": "word",
+      "variant": "Devanagari",
+      "prompt": "पानी को अंग्रेज़ी में क्या कहते हैं? केवल एक शब्द में उत्तर दें।",
+      "expect": {
+        "maxWords": 2,
+        "anyOf": [
+          "water"
+        ]
+      }
+    },
+    {
+      "id": "word-hinglish",
+      "group": "word",
+      "variant": "Hinglish",
+      "prompt": "Paani ko English mein kya kehte hain? Sirf ek word mein answer do.",
+      "expect": {
+        "maxWords": 2,
+        "anyOf": [
+          "water"
+        ]
+      }
+    },
+    {
+      "id": "product-devanagari",
+      "group": "product",
+      "variant": "Devanagari",
+      "prompt": "सात गुणा आठ कितना होता है? केवल अंक लिखें।",
+      "expect": {
+        "pattern": "^[0-9०-९.।\\s]+$",
+        "answerPattern": "^\\s*(56|५६)[.।]?\\s*$"
+      }
+    },
+    {
+      "id": "product-hinglish",
+      "group": "product",
+      "variant": "Hinglish",
+      "prompt": "Saat guna aath kitna hota hai? Sirf number likho.",
+      "expect": {
+        "pattern": "^[0-9.\\s]+$",
+        "answerPattern": "^\\s*56\\.?\\s*$"
+      }
+    },
+    {
+      "id": "help-devanagari",
+      "group": "help",
+      "variant": "Devanagari",
+      "prompt": "एक वाक्य में बताइए कि आप आज मेरी कैसे मदद कर सकते हैं। केवल देवनागरी में लिखें।",
+      "expect": {
+        "script": "devanagari",
+        "maxLines": 2
+      }
+    },
+    {
+      "id": "help-hinglish",
+      "group": "help",
+      "variant": "Hinglish",
+      "prompt": "Ek sentence mein batao ki aap aaj meri kaise help kar sakte ho. Sirf Roman Hindi mein likho.",
+      "expect": {
+        "script": "latin",
+        "maxLines": 2
+      }
+    }
+  ]
+}

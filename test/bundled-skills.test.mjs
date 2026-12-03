@@ -18,9 +18,9 @@ test('discovers and applies bundled skills, with local precedence for slash comm
     await rm(root, { recursive: true, force: true });
   });
 
-  async function writeSkill(folder, body) {
+  async function writeSkill(folder, body, description = 'Review a sample file.') {
     await mkdir(folder, { recursive: true });
-    await writeFile(join(folder, 'SKILL.md'), `---\nname: sample\ndescription: Review a sample file.\n---\n${body}\n`);
+    await writeFile(join(folder, 'SKILL.md'), `---\nname: sample\ndescription: ${description}\n---\n${body}\n`);
   }
 
   const bundledFolder = join(root, 'skills', 'collection', 'sample');
@@ -33,6 +33,10 @@ test('discovers and applies bundled skills, with local precedence for slash comm
   const [selected] = library.selected(undefined, undefined, 'sample').skills;
   assert.match(selected.body, /Bundled instructions/);
   assert.equal(readSkillFile(selected, 'notes.md'), 'Bundled reference');
+
+  // Scans reuse cached summaries, so an edited SKILL.md must still show its new description.
+  await writeSkill(bundledFolder, 'Bundled instructions', 'Review a sample file, then list follow-ups.');
+  assert.equal(library.overview().skills[0].description, 'Review a sample file, then list follow-ups.');
 
   await writeSkill(join(env.EVON_USER_SKILLS_DIR, 'sample'), 'Personal instructions');
   assert.match(library.selected(undefined, undefined, 'sample').skills[0].body, /Personal instructions/);

@@ -75,7 +75,9 @@ export async function conversationContext({ chat, history, provider, signal, red
     return { role: message.role, content: redact([message.text, effects.length && `Saved tool activity:\n${effects.join('\n')}`].filter(Boolean).join('\n\n')) };
   };
   const all = turns.map(plain);
-  if (all.reduce((total, item) => total + item.content.length, 0) <= budget) return { messages: all };
+  const size = items => items.reduce((total, item) => total + item.content.length, 0);
+  const info = (messages, extra) => ({ total: all.length, sent: messages.length, chars: size(messages), budget, ...extra });
+  if (size(all) <= budget) return { messages: all, info: info(all) };
   const recent = [all.at(-1)];
   let start = all.length - 1;
   let remaining = budget * 0.65 - recent[0].content.length;
@@ -85,12 +87,13 @@ export async function conversationContext({ chat, history, provider, signal, red
     remaining -= item.content.length;
     recent.unshift(item);
   }
-  if (start === 0) return { messages: recent };
+  if (start === 0) return { messages: recent, info: info(recent) };
   const through = turns[start - 1].id;
   const prior = history.checkpoint(chat.id);
   const throughIndex = prior ? turns.findIndex(message => message.id === prior.through) : -1;
   const originalTask = all[0].content.slice(0, 5500);
   let summary = prior?.through === through ? prior.summary : '';
+  let source = summary ? 'reused' : 'new';
   if (!summary) {
     const earlier = all.slice(throughIndex >= 0 && throughIndex < start ? throughIndex + 1 : 0, start);
     const previous = throughIndex >= 0 && throughIndex < start ? prior.summary : '';
@@ -106,11 +109,13 @@ export async function conversationContext({ chat, history, provider, signal, red
       });
       summary = redact(result.text.trim()).slice(0, 9500);
     } catch { signal.throwIfAborted(); }
+    if (!summary) source = 'excerpts';
     summary ||= [previous.slice(0, 2600), excerpts(earlier.filter(item => item.role === 'user').slice(-8), 2300), excerpts(earlier.filter(item => item.role === 'assistant').slice(-4), 1800)].filter(Boolean).join('\n');
     history.storeCheckpoint(chat.id, { through, summary });
   }
   return {
     messages: recent,
+    info: info(recent, { summary: { through, source, chars: summary.length, covers: start } }),
     summary: `Continuation of the same conversation. Earlier transcript and approvals are saved locally.\nOriginal user task:\n${originalTask}\n\nCheckpoint:\n${summary}`,
   };
 }

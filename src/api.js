@@ -16,10 +16,16 @@ export async function requestJSON(path, options) {
 }
 
 export async function streamChat(body, controller, onEvent) {
-  const response = await request('/chat', { method: 'POST', body: JSON.stringify(body), signal: controller.signal });
+  const seen = await streamEvents('/chat', body, controller, onEvent);
+  if (!seen.has('finish')) throw new Error('The local connection was interrupted. You can retry the reply.');
+}
+
+/** POST a JSON body and pass each NDJSON event to onEvent. Returns the event types seen. */
+export async function streamEvents(path, body, controller, onEvent) {
+  const response = await request(path, { method: 'POST', body: JSON.stringify(body), signal: controller.signal });
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  const seen = new Set();
   let pending = '';
-  let finished = false;
   try {
     while (true) {
       const { value, done } = await reader.read();
@@ -30,12 +36,12 @@ export async function streamChat(body, controller, onEvent) {
       for (const line of lines) {
         if (!line.trim()) continue;
         const event = JSON.parse(line);
+        seen.add(event.type);
         onEvent(event);
-        if (event.type === 'finish') finished = true;
       }
     }
-    if (!finished) throw new Error('The local connection was interrupted. You can retry the reply.');
   } finally {
     await reader.cancel().catch(() => {});
   }
+  return seen;
 }

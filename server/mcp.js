@@ -126,8 +126,8 @@ function waitForDecision(id, signal, pending, publish) {
       resolve(value);
     };
     const cancel = () => finish('cancelled');
-    const timer = setTimeout(() => finish('expired'), 90_000);
-    pending.set(id, approval => finish(approval ? 'approved' : 'denied'));
+    const timer = setTimeout(() => finish('expired'), 10 * 60_000);
+    pending.set(id, (approval, remember) => finish(approval ? remember ? 'remembered' : 'approved' : 'denied'));
     signal.addEventListener('abort', cancel, { once: true });
     publish();
   });
@@ -140,7 +140,7 @@ function resultText(result) {
   return 'The server returned no text or structured result.';
 }
 
-export async function toolsForChat({ skills, connectors, projectRoot, local = {}, preset, pending, signal, onTool, onNotice, onConnector, redact }) {
+export async function toolsForChat({ skills, connectors, projectRoot, local = {}, preset, pending, signal, onTool, onNotice, onConnector, onUndo, redact, maxCalls = 16, allowed = () => false, onAllow = () => {} }) {
   const completed = await Promise.allSettled(connectors.map(entry => connect(entry, projectRoot, AbortSignal.any([signal, AbortSignal.timeout(25_000)]))));
   const close = () => Promise.allSettled(completed.flatMap(item => item.status === 'fulfilled' ? [item.value.close()] : []));
   completed.forEach((item, index) => {
@@ -163,16 +163,26 @@ export async function toolsForChat({ skills, connectors, projectRoot, local = {}
       description,
       inputSchema: jsonSchema(inputSchema),
       async execute(input) {
-        if (++calls > 16) return { error: 'This reply has reached its tool-call limit.' };
+        if (++calls > maxCalls) return { error: 'This reply has reached its tool-call limit.' };
         const argumentsText = JSON.stringify(input ?? {}, null, 2);
         if (argumentsText.length > 24_000) return { error: 'Make a smaller request so its full arguments can be reviewed.' };
         if (redact(argumentsText) !== argumentsText) return { error: 'Remove credentials from tool arguments and use an environment reference for authentication.' };
         let prepared;
         try { prepared = prepare?.(input); }
         catch (error) { return { error: error instanceof HarnessError ? error.message : 'This tool request could not be prepared.' }; }
-        const event = { id: randomUUID(), name: redact(name), source: redact(source), kind, arguments: argumentsText, preview: prepared?.preview && redact(prepared.preview) };
-        const publish = (status, output) => onTool({ ...event, status, ...(output == null ? {} : { output }) });
-        const decision = kind === 'read' ? 'approved' : await waitForDecision(event.id, signal, pending, () => publish('awaiting approval'));
+        // A chat can always allow an exact command or one MCP tool. File writes always ask.
+        const rule = kind === 'shell' ? `shell:${JSON.stringify([input.executable, input.args])}` : kind === 'external' ? `external:${source}/${name}` : null;
+        const autoApproved = Boolean(rule && allowed(rule));
+        const event = {
+          id: randomUUID(), name: redact(name), source: redact(source), kind, arguments: argumentsText, preview: prepared?.preview && redact(prepared.preview),
+          ...(rule ? { rememberable: true } : {}), ...(autoApproved ? { autoApproved } : {}),
+        };
+        const publish = (status, output, extra) => onTool({ ...event, status, ...(output == null ? {} : { output }), ...extra });
+        let decision = kind === 'read' || autoApproved ? 'approved' : await waitForDecision(event.id, signal, pending, () => publish('awaiting approval'));
+        if (decision === 'remembered') {
+          if (rule) onAllow(rule);
+          decision = 'approved';
+        }
         if (decision !== 'approved' || signal.aborted) {
           const state = signal.aborted ? 'cancelled' : decision;
           publish(state);
@@ -182,11 +192,13 @@ export async function toolsForChat({ skills, connectors, projectRoot, local = {}
         let outcome;
         try { outcome = await run(input, prepared); }
         catch (error) { outcome = { error: true, text: error instanceof HarnessError ? error.message : 'The tool request failed.' }; }
+        if (outcome.undo && !outcome.error) onUndo?.(event.id, outcome.undo);
         if (signal.aborted) { publish('cancelled'); return { error: 'The reply was stopped.' }; }
         const limit = 16_000;
         const clean = redact(outcome.text);
         const text = clean.length > limit ? `${clean.slice(0, limit)}\n[Result shortened]` : clean;
-        publish(outcome.error ? 'failed' : 'completed', text.length > 4_000 ? `${text.slice(0, 4_000)}\n[Preview shortened]` : text);
+        publish(outcome.error ? 'failed' : 'completed', text.length > 4_000 ? `${text.slice(0, 4_000)}\n[Preview shortened]` : text,
+          { resultChars: clean.length, ...(clean.length > limit ? { sentChars: limit } : {}), ...(outcome.undo && !outcome.error ? { revertible: true } : {}) });
         return outcome.error ? { error: text } : { result: text };
       },
     });
@@ -231,4 +243,49 @@ export async function toolsForChat({ skills, connectors, projectRoot, local = {}
     });
   });
   return { definitions, close };
+}
+
+const words = text => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2);
+
+/**
+ * When a chat has more tools than the provider accepts (Gnani: 20), start with the workspace and skill tools
+ * plus find_tools, and switch on MCP tools as the model asks for them. Returns null when everything fits.
+ */
+export function toolCatalog(definitions, limit, onSwitch = () => {}) {
+  const names = Object.keys(definitions);
+  if (names.length <= limit) return null;
+  const fixed = names.filter(name => !name.startsWith('mcp_')).slice(0, limit - 1);
+  const found = [];
+  const active = () => [...fixed, 'find_tools', ...found];
+  const switchable = names.filter(name => !fixed.includes(name));
+  const find_tools = tool({
+    description: 'Search the MCP tools that are available but switched off to stay within the provider tool limit. Describe what you need. Matching tools are switched on for your next step.',
+    inputSchema: jsonSchema({ type: 'object', properties: { query: { type: 'string', maxLength: 300 } }, required: ['query'], additionalProperties: false }),
+    async execute({ query }) {
+      const wanted = words(String(query ?? ''));
+      const scored = switchable.map(name => {
+        const haystack = `${name} ${definitions[name].description ?? ''}`.toLowerCase();
+        return { name, score: wanted.filter(word => haystack.includes(word)).length };
+      }).filter(item => item.score).sort((a, b) => b.score - a.score);
+      const room = limit - fixed.length - 1;
+      const picked = scored.slice(0, Math.min(5, room)).map(item => item.name);
+      for (const name of picked) {
+        const index = found.indexOf(name);
+        if (index >= 0) found.splice(index, 1);
+        found.push(name);
+      }
+      found.splice(0, Math.max(0, found.length - room));
+      if (picked.length) onSwitch(picked);
+      const describe = name => ({ tool: name, description: String(definitions[name].description ?? '').slice(0, 240) });
+      return picked.length
+        ? { switchedOn: picked.map(describe), note: 'These tools are available from your next step.' }
+        : { switchedOn: [], note: 'No tool matched. Try other words.', available: switchable.slice(0, 40).map(describe) };
+    },
+  });
+  return {
+    definitions: { ...definitions, find_tools },
+    active,
+    info: { offered: names.length, active: fixed.length + 1, limit },
+    instructions: 'Some MCP tools are switched off to stay within the provider tool limit. Call find_tools with what you need; matching tools become available on your next step.',
+  };
 }

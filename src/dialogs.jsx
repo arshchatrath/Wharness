@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, MessageSquare, Search, X } from 'lucide-react';
 
 export const preferencesKey = 'evon-studio.settings.v1';
-const defaultSettings = { temperature: '', maxOutputTokens: '', system: '' };
+const defaultSettings = { temperature: '', maxOutputTokens: '', maxSteps: '', system: '', autoTitle: true };
 
 export function readSettings() {
   try { return { ...defaultSettings, ...JSON.parse(localStorage.getItem(preferencesKey)) }; }
@@ -28,7 +28,8 @@ export function Modal({ heading, onClose, children, wide = false }) {
 export function Settings({ status, provider, settings, onSave, onClose, onProviders }) {
   const [draft, setDraft] = useState(settings);
   function update(event) {
-    setDraft(previous => ({ ...previous, [event.target.name]: event.target.value }));
+    const { name, type, checked, value } = event.target;
+    setDraft(previous => ({ ...previous, [name]: type === 'checkbox' ? checked : value }));
   }
   return <Modal heading="Settings" onClose={onClose}>
     <form className="settings-form" onSubmit={event => { event.preventDefault(); onSave(draft); }}>
@@ -42,7 +43,9 @@ export function Settings({ status, provider, settings, onSave, onClose, onProvid
         <label>Temperature<input name="temperature" type="number" min="0" max="2" step="0.1" autoComplete="off" placeholder="Model default" value={draft.temperature} onChange={update} /></label>
         <label>Max output tokens<input name="maxOutputTokens" type="number" min="256" max="32768" step="1" autoComplete="off" placeholder="Model default" value={draft.maxOutputTokens} onChange={update} /></label>
       </div>
+      <label>Max tool steps<input name="maxSteps" type="number" min="2" max="40" step="1" autoComplete="off" placeholder="12" value={draft.maxSteps} onChange={update} /></label>
       <label>System instructions<textarea name="system" rows="3" maxLength="12000" placeholder="Optional instructions for future replies" value={draft.system} onChange={update} /></label>
+      <label className="check-row"><input name="autoTitle" type="checkbox" checked={draft.autoTitle !== false} onChange={update} />Let the model write chat titles<small>Uses one extra model request per chat. When off, the title comes from your first prompt.</small></label>
       <div className="dialog-actions"><a className="mascot-preview-link" href="/mascot/" target="_blank" rel="noreferrer">Mascot preview</a><button type="button" className="quiet-button" onClick={() => setDraft(defaultSettings)}>Reset</button><button className="btn filled" type="submit">Save settings</button></div>
     </form>
   </Modal>;

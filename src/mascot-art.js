@@ -1,9 +1,8 @@
 import { createElement as h } from 'react';
 import { normalizeState, restRadius } from './mascot-core.js';
 
-export const mascotViewBox = '10 -12 145 210';
-export const mascotInk = '#151515';
-export const mascotPaper = '#FCF7F2';
+const mascotViewBox = '10 -12 145 210';
+const mascotInk = '#151515';
 export const hookPath = (radius = restRadius) => `M 60 ${178 - 2 * radius} H 108 A 19.5 ${radius} 0 0 1 108 178 H 37`;
 
 const dot = (cx, cy, r, fill = mascotInk) => h('circle', { cx, cy, r, fill });

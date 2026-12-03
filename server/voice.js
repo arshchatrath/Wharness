@@ -1,26 +1,29 @@
 import { createHash } from 'node:crypto';
+import { gatedFetch, laneKey } from './gate.js';
 import { HarnessError } from './harness.js';
 
 const none = { stt: false, tts: false };
 const wavFile = buffer => Buffer.isBuffer(buffer) && buffer.length > 44 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WAVE';
 const speechLimit = 1_200;
 
-function upstream(access, feature, init) {
+function upstream(access, feature, init, queued = true) {
   const gnani = access.kind === 'gnani';
   const paths = gnani ? { stt: '/stt/v3', tts: '/api/v1/tts/inference' } : { stt: '/audio/transcriptions', tts: '/audio/speech' };
   const base = gnani ? new URL(access.baseURL).origin : access.baseURL;
   const headers = gnani ? { 'X-API-Key-ID': access.key } : access.key ? { Authorization: `Bearer ${access.key}` } : {};
-  return fetch(base + paths[feature], { ...init, headers: { ...headers, ...init.headers }, method: 'POST', redirect: 'error' });
+  // Probes are empty requests that the gateway rejects at once, so they skip the per-key queue.
+  const send = queued ? gatedFetch({ kind: access.kind, key: laneKey(access.kind, access.key, access.baseURL) }) : (url, options) => fetch(url, { ...options, redirect: 'error' });
+  return send(base + paths[feature], { ...init, headers: { ...headers, ...init.headers }, method: 'POST' });
 }
 
 async function probe(access, feature) {
   try {
     const response = await upstream(access, feature, {
       headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(5_000),
-    });
+    }, false);
     await response.body?.cancel();
     // The gateway authenticates before validating this intentionally incomplete request.
-    return [400, 415, 422].includes(response.status);
+    return [400, 415, 422, 429].includes(response.status);
   } catch { return false; }
 }
 
